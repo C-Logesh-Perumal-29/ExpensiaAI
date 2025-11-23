@@ -1,0 +1,303 @@
+{% extends "base.html" %}
+
+{% block title %}Manual Entry - ExpensiaAI{% endblock %}
+
+{% block extra_css %}
+<style>
+    .form-input {
+        transition: all 0.3s ease;
+    }
+    .form-input:focus {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 20px rgba(37, 99, 235, 0.2);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div class="mb-8">
+        <h1 class="text-3xl font-bold text-gray-800 dark:text-white mb-2">
+            <i class="fas fa-edit mr-3 text-primary"></i>Manual Expense Entry
+        </h1>
+        <p class="text-sm text-gray-600 dark:text-gray-400">Add expense information manually without uploading a document</p>
+    </div>
+
+    <div class="card-premium rounded-2xl p-8 lg:p-10">
+        <form id="manual-entry-form" class="space-y-6">
+            <!-- Amount -->
+            <div>
+                <label for="amount" class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
+                    <i class="fas fa-rupee-sign mr-2 text-primary"></i>Amount <span class="text-red-500">*</span>
+                </label>
+                <input 
+                    type="number" 
+                    id="amount" 
+                    name="amount" 
+                    step="0.01" 
+                    min="0.01" 
+                    required 
+                    class="form-input w-full px-4 py-3 rounded-xl border-2 border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-white focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"
+                    placeholder="Enter amount (e.g., 500.00)"
+                >
+            </div>
+
+            <!-- Merchant -->
+            <div>
+                <label for="merchant" class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
+                    <i class="fas fa-store mr-2 text-primary"></i>Merchant/Vendor
+                </label>
+                <input 
+                    type="text" 
+                    id="merchant" 
+                    name="merchant" 
+                    class="form-input w-full px-4 py-3 rounded-xl border-2 border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-white focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"
+                    placeholder="Enter merchant or vendor name"
+                >
+            </div>
+
+            <!-- Category -->
+            <div>
+                <label for="category" class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
+                    <i class="fas fa-tags mr-2 text-primary"></i>Category <span class="text-red-500">*</span>
+                </label>
+                <select 
+                    id="category" 
+                    name="category" 
+                    required
+                    class="form-input w-full px-4 py-3 rounded-xl border-2 border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-white focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"
+                >
+                    <option value="Miscellaneous">Miscellaneous</option>
+                    <option value="Food & Dining">Food & Dining</option>
+                    <option value="Shopping">Shopping</option>
+                    <option value="Transportation">Transportation</option>
+                    <option value="Bills & Utilities">Bills & Utilities</option>
+                    <option value="Entertainment">Entertainment</option>
+                    <option value="Healthcare">Healthcare</option>
+                    <option value="Education">Education</option>
+                    <option value="Travel">Travel</option>
+                    <option value="Groceries">Groceries</option>
+                    <option value="Personal Care">Personal Care</option>
+                    <option value="Subscriptions">Subscriptions</option>
+                    <option value="Insurance">Insurance</option>
+                    <option value="Other">Other</option>
+                </select>
+            </div>
+
+            <!-- Date -->
+            <div>
+                <label for="date" class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
+                    <i class="fas fa-calendar-alt mr-2 text-primary"></i>Date <span class="text-red-500">*</span>
+                </label>
+                <input 
+                    type="date" 
+                    id="date" 
+                    name="date" 
+                    required 
+                    class="form-input w-full px-4 py-3 rounded-xl border-2 border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-white focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"
+                    value="{{ request.form.date or '' }}"
+                >
+            </div>
+
+            <!-- Notes -->
+            <div>
+                <label for="notes" class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
+                    <i class="fas fa-sticky-note mr-2 text-primary"></i>Notes (Optional)
+                </label>
+                <textarea 
+                    id="notes" 
+                    name="notes" 
+                    rows="4" 
+                    class="form-input w-full px-4 py-3 rounded-xl border-2 border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-white focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none resize-none"
+                    placeholder="Add any additional notes or description..."
+                ></textarea>
+            </div>
+
+            <!-- Submit Button -->
+            <div class="pt-4">
+                <button 
+                    type="submit" 
+                    id="submit-btn"
+                    class="w-full bg-gradient-to-r from-primary via-blue-600 to-indigo-600 text-white py-4 rounded-xl font-bold text-lg hover:from-blue-600 hover:via-primary hover:to-indigo-700 transition-all transform hover:scale-[1.02] hover:shadow-2xl shadow-xl flex items-center justify-center"
+                >
+                    <i class="fas fa-save mr-2"></i>Save Expense
+                </button>
+            </div>
+        </form>
+
+        <!-- Success Container -->
+        <div id="success-container" class="hidden mt-8">
+            <div class="bg-gradient-to-r from-green-50 to-emerald-50 dark:from-green-900/20 dark:to-emerald-900/20 border-2 border-green-400 rounded-2xl p-8 mb-6">
+                <div class="flex items-center mb-6">
+                    <div class="w-16 h-16 bg-green-500/20 rounded-full flex items-center justify-center mr-4">
+                        <i class="fas fa-check-circle text-green-600 dark:text-green-400 text-3xl"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-green-800 dark:text-green-300">Expense Added Successfully!</h3>
+                </div>
+                <div id="success-data" class="bg-white dark:bg-gray-800 rounded-xl p-6 space-y-3">
+                    <!-- Data will be populated here -->
+                </div>
+            </div>
+            <div class="flex space-x-4">
+                <a href="{{ url_for('dashboard') }}" class="flex-1 bg-gradient-to-r from-primary to-blue-600 text-white py-4 rounded-xl font-bold hover:from-blue-600 hover:to-primary transition-all transform hover:scale-105 shadow-lg text-center">
+                    <i class="fas fa-home mr-2"></i>Go to Dashboard
+                </a>
+                <a href="{{ url_for('bills') }}" class="flex-1 bg-gray-600 text-white py-4 rounded-xl font-bold hover:bg-gray-700 transition-all transform hover:scale-105 shadow-lg text-center">
+                    <i class="fas fa-list mr-2"></i>View All Bills
+                </a>
+                <button onclick="resetForm()" class="flex-1 bg-blue-500 text-white py-4 rounded-xl font-bold hover:bg-blue-600 transition-all transform hover:scale-105 shadow-lg">
+                    <i class="fas fa-plus mr-2"></i>Add Another
+                </button>
+            </div>
+        </div>
+
+        <!-- Error Container -->
+        <div id="error-container" class="hidden mt-8 bg-red-50 dark:bg-red-900/20 border-2 border-red-400 rounded-xl p-6">
+            <div class="flex items-center">
+                <div class="w-12 h-12 bg-red-500/20 rounded-full flex items-center justify-center mr-4">
+                    <i class="fas fa-exclamation-circle text-red-600 dark:text-red-400 text-2xl"></i>
+                </div>
+                <div class="flex-1">
+                    <p id="error-message" class="text-red-800 dark:text-red-300 font-medium"></p>
+                    <div id="duplicate-info" class="hidden mt-3">
+                        <p class="text-sm text-red-700 dark:text-red-400 mb-2">A similar expense already exists:</p>
+                        <div id="existing-bill" class="bg-white dark:bg-gray-800 rounded-lg p-3 text-sm"></div>
+                        <div class="mt-3 flex space-x-2">
+                            <a id="view-existing-btn" href="#" class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-secondary transition-colors text-sm">
+                                <i class="fas fa-eye mr-1"></i>View Existing
+                            </a>
+                            <button onclick="closeError()" class="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors text-sm">
+                                Close
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Set default date to today
+    document.getElementById('date').valueAsDate = new Date();
+
+    const form = document.getElementById('manual-entry-form');
+    const submitBtn = document.getElementById('submit-btn');
+    const successContainer = document.getElementById('success-container');
+    const errorContainer = document.getElementById('error-container');
+    const errorMessage = document.getElementById('error-message');
+    const duplicateInfo = document.getElementById('duplicate-info');
+    const existingBill = document.getElementById('existing-bill');
+    const viewExistingBtn = document.getElementById('view-existing-btn');
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const formData = {
+            amount: parseFloat(document.getElementById('amount').value),
+            merchant: document.getElementById('merchant').value.trim(),
+            category: document.getElementById('category').value,
+            date: document.getElementById('date').value,
+            notes: document.getElementById('notes').value.trim()
+        };
+
+        if (formData.amount <= 0) {
+            showError('Amount must be greater than 0');
+            return;
+        }
+
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Saving...';
+        errorContainer.classList.add('hidden');
+        successContainer.classList.add('hidden');
+
+        try {
+            const response = await fetch('/manual-entry', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(formData)
+            });
+
+            const data = await response.json();
+
+            if (response.ok && data.success) {
+                showSuccess(data.data);
+            } else if (response.status === 409 && data.duplicate) {
+                showDuplicateError(data);
+            } else {
+                throw new Error(data.error || data.message || 'Failed to save expense');
+            }
+        } catch (error) {
+            showError(error.message);
+        } finally {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = '<i class="fas fa-save mr-2"></i>Save Expense';
+        }
+    });
+
+    function showSuccess(data) {
+        const successHtml = `
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-blue-900/20 dark:to-indigo-900/20 rounded-lg p-3">
+                    <p class="text-xs text-gray-600 dark:text-gray-400 mb-1">Amount</p>
+                    <p class="text-xl font-bold text-gray-800 dark:text-white">₹${parseFloat(data.amount).toFixed(2)}</p>
+                </div>
+                <div class="bg-gradient-to-br from-purple-50 to-pink-50 dark:from-purple-900/20 dark:to-pink-900/20 rounded-lg p-3">
+                    <p class="text-xs text-gray-600 dark:text-gray-400 mb-1">Merchant</p>
+                    <p class="text-lg font-bold text-gray-800 dark:text-white">${data.merchant || 'N/A'}</p>
+                </div>
+                <div class="bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-900/20 dark:to-emerald-900/20 rounded-lg p-3">
+                    <p class="text-xs text-gray-600 dark:text-gray-400 mb-1">Category</p>
+                    <p class="text-lg font-bold text-gray-800 dark:text-white">${data.category}</p>
+                </div>
+                <div class="bg-gradient-to-br from-orange-50 to-yellow-50 dark:from-orange-900/20 dark:to-yellow-900/20 rounded-lg p-3">
+                    <p class="text-xs text-gray-600 dark:text-gray-400 mb-1">Date</p>
+                    <p class="text-lg font-bold text-gray-800 dark:text-white">${data.date}</p>
+                </div>
+            </div>
+            ${data.text ? `<div class="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
+                <p class="text-sm text-gray-700 dark:text-gray-300"><strong>Notes:</strong> ${data.text}</p>
+            </div>` : ''}
+        `;
+        document.getElementById('success-data').innerHTML = successHtml;
+        successContainer.classList.remove('hidden');
+        form.reset();
+        document.getElementById('date').valueAsDate = new Date();
+    }
+
+    function showError(message) {
+        errorMessage.textContent = message;
+        duplicateInfo.classList.add('hidden');
+        errorContainer.classList.remove('hidden');
+    }
+
+    function showDuplicateError(data) {
+        const existing = data.existing_bill || {};
+        errorMessage.textContent = data.message || 'A similar expense already exists';
+        existingBill.innerHTML = `
+            <p><span class="text-gray-600 dark:text-gray-400">Amount:</span> <span class="font-semibold">₹${existing.amount || 0}</span></p>
+            <p><span class="text-gray-600 dark:text-gray-400">Merchant:</span> <span class="font-semibold">${existing.merchant || 'N/A'}</span></p>
+            <p><span class="text-gray-600 dark:text-gray-400">Date:</span> <span class="font-semibold">${existing.date || 'N/A'}</span></p>
+        `;
+        if (existing.id) {
+            viewExistingBtn.href = `/bill/${existing.id}`;
+        }
+        duplicateInfo.classList.remove('hidden');
+        errorContainer.classList.remove('hidden');
+    }
+
+    function resetForm() {
+        form.reset();
+        document.getElementById('date').valueAsDate = new Date();
+        successContainer.classList.add('hidden');
+        errorContainer.classList.add('hidden');
+    }
+
+    function closeError() {
+        errorContainer.classList.add('hidden');
+    }
+</script>
+{% endblock %}
+

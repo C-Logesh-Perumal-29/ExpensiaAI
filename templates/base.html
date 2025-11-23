@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}ExpensiaAI{% endblock %}</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='grad' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' style='stop-color:%23667eea;stop-opacity:1' /%3E%3Cstop offset='100%25' style='stop-color:%23764ba2;stop-opacity:1' /%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' rx='20' fill='url(%23grad)'/%3E%3Cpath d='M25 30 L75 30 L75 35 L25 35 Z M25 45 L65 45 L65 50 L25 50 Z M25 60 L70 60 L70 65 L25 65 Z M25 75 L60 75 L60 80 L25 80 Z' fill='white' opacity='0.9'/%3E%3Cpath d='M30 25 L35 25 L35 85 L30 85 Z' fill='white' opacity='0.7'/%3E%3C/svg%3E">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lottie-web@5.12.2/build/player/lottie.min.js"></script>
+    <script src="https://unpkg.com/@lottiefiles/lottie-player@latest/dist/lottie-player.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#2563eb',
+                        secondary: '#1e40af'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(5deg); }
+        }
+        @keyframes shimmer {
+            0% { background-position: -1000px 0; }
+            100% { background-position: 1000px 0; }
+        }
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+        @keyframes scaleIn {
+            from {
+                opacity: 0;
+                transform: scale(0.9);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+        @keyframes glow {
+            0%, 100% { box-shadow: 0 0 20px rgba(37, 99, 235, 0.3); }
+            50% { box-shadow: 0 0 30px rgba(37, 99, 235, 0.6); }
+        }
+        .float-animation {
+            animation: float 3s ease-in-out infinite;
+        }
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .dark .glass-effect {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .icon-3d {
+            transform-style: preserve-3d;
+            perspective: 1000px;
+        }
+        .icon-3d-layer {
+            transform: translateZ(20px);
+            filter: drop-shadow(0 15px 25px rgba(0, 0, 0, 0.4));
+        }
+        .card-premium {
+            background: linear-gradient(135deg, #ffffff 0%, #f8fafc 50%, #f1f5f9 100%);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            animation: fadeInUp 0.6s ease-out;
+        }
+        .dark .card-premium {
+            background: linear-gradient(135deg, rgba(31,41,55,1) 0%, rgba(17,24,39,1) 100%);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .card-premium:hover {
+            transform: translateY(-8px) scale(1.02);
+            box-shadow: 0 20px 40px rgba(37, 99, 235, 0.15), 0 10px 20px rgba(0, 0, 0, 0.1);
+            border-color: rgba(37, 99, 235, 0.3);
+        }
+        .dark .card-premium:hover {
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+        }
+        .bill-card {
+            animation: fadeInUp 0.5s ease-out;
+            animation-fill-mode: both;
+        }
+        .bill-card:nth-child(1) { animation-delay: 0.1s; }
+        .bill-card:nth-child(2) { animation-delay: 0.2s; }
+        .bill-card:nth-child(3) { animation-delay: 0.3s; }
+        .bill-card:nth-child(4) { animation-delay: 0.4s; }
+        .bill-card:nth-child(5) { animation-delay: 0.5s; }
+        .bill-card:nth-child(6) { animation-delay: 0.6s; }
+        .stat-card {
+            animation: scaleIn 0.5s ease-out;
+            animation-fill-mode: both;
+        }
+        .stat-card:nth-child(1) { animation-delay: 0.1s; }
+        .stat-card:nth-child(2) { animation-delay: 0.2s; }
+        .stat-card:nth-child(3) { animation-delay: 0.3s; }
+        .stat-card:nth-child(4) { animation-delay: 0.4s; }
+        .glow-effect {
+            animation: glow 2s ease-in-out infinite;
+        }
+        /* Light theme specific enhancements */
+        body:not(.dark) {
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(59, 130, 246, 0.08) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(99, 102, 241, 0.08) 0px, transparent 50%);
+        }
+        body:not(.dark) nav {
+            box-shadow: 0 4px 6px -1px rgba(59, 130, 246, 0.1), 0 2px 4px -1px rgba(59, 130, 246, 0.06);
+        }
+        .dark nav {
+            background: rgba(31, 41, 55, 0.95) !important;
+            border-color: rgba(55, 65, 81, 1) !important;
+        }
+        body:not(.dark) .card-premium {
+            position: relative;
+            overflow: hidden;
+        }
+        body:not(.dark) .card-premium::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, rgba(59, 130, 246, 0.5), transparent);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        body:not(.dark) .card-premium:hover::before {
+            opacity: 1;
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body class="h-full bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/20 dark:bg-gray-900 transition-colors duration-300">
+    {% if not session.user_id %}
+    <div id="theme-toggle-container" class="fixed top-4 right-4 z-50">
+        <button id="theme-toggle" class="p-3 rounded-full bg-gradient-to-br from-white to-blue-50 dark:bg-gray-800 shadow-lg hover:shadow-xl hover:shadow-blue-200/50 dark:hover:shadow-xl transition-all duration-300 border border-blue-100 dark:border-gray-700">
+            <i id="theme-icon" class="fas fa-moon text-blue-600 dark:text-gray-200"></i>
+        </button>
+    </div>
+    {% endif %}
+
+    {% if session.user_id %}
+    <nav class="fixed top-0 left-0 right-0 z-50 bg-gradient-to-r from-white via-blue-50/40 to-indigo-50/30 dark:!bg-gray-800/95 backdrop-blur-lg shadow-lg border-b border-blue-100/60 dark:!border-gray-700">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <a href="{{ url_for('dashboard') }}" class="flex items-center space-x-2 group">
+                        <div class="w-10 h-10 gradient-bg rounded-lg flex items-center justify-center transform group-hover:scale-110 transition-transform shadow-md">
+                            <i class="fas fa-receipt text-white text-xl"></i>
+                        </div>
+                        <span class="text-xl font-bold bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 bg-clip-text text-transparent dark:text-white group-hover:from-blue-700 group-hover:via-indigo-700 group-hover:to-purple-700 transition-all">ExpensiaAI</span>
+                    </a>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <a href="{{ url_for('dashboard') }}" class="px-4 py-2 rounded-lg text-slate-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-primary hover:bg-gradient-to-r hover:from-blue-50 hover:to-indigo-50 dark:hover:bg-primary/20 transition-all font-medium text-sm border border-transparent hover:border-blue-200 dark:hover:border-transparent">
+                        <i class="fas fa-home mr-2"></i>Dashboard
+                    </a>
+                    <a href="{{ url_for('upload') }}" class="px-4 py-2 rounded-lg text-slate-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-primary hover:bg-gradient-to-r hover:from-blue-50 hover:to-indigo-50 dark:hover:bg-primary/20 transition-all font-medium text-sm border border-transparent hover:border-blue-200 dark:hover:border-transparent">
+                        <i class="fas fa-upload mr-2"></i>Upload
+                    </a>
+                    <a href="{{ url_for('manual_entry') }}" class="px-4 py-2 rounded-lg text-slate-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-primary hover:bg-gradient-to-r hover:from-blue-50 hover:to-indigo-50 dark:hover:bg-primary/20 transition-all font-medium text-sm border border-transparent hover:border-blue-200 dark:hover:border-transparent">
+                        <i class="fas fa-edit mr-2"></i>Add Manually
+                    </a>
+                    <a href="{{ url_for('bills') }}" class="px-4 py-2 rounded-lg text-slate-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-primary hover:bg-gradient-to-r hover:from-blue-50 hover:to-indigo-50 dark:hover:bg-primary/20 transition-all font-medium text-sm border border-transparent hover:border-blue-200 dark:hover:border-transparent">
+                        <i class="fas fa-file-invoice mr-2"></i>Bills
+                    </a>
+                    <span class="text-blue-200 dark:text-gray-600 mx-2">|</span>
+                    <a href="{{ url_for('profile') }}" class="px-3 py-2 text-slate-700 dark:text-gray-300 font-medium text-sm hover:text-primary dark:hover:text-primary transition-colors">{{ session.username }}</a>
+                    
+                    <!-- <a href="{{ url_for('logout') }}" class="px-3 py-2 rounded-lg text-blue-600 dark:text-blue-400 hover:text-white hover:bg-blue-600 dark:hover:bg-blue-600 transition-all shadow-md hover:shadow-blue-200/50 dark:hover:shadow-blue-900/50" title="Logout">
+                        <i class="fas fa-sign-out-alt"></i>
+                    </a> -->
+
+                    <a href="{{ url_for('logout') }}" class="px-3 py-2 rounded-lg text-blue-600 dark:text-white hover:text-white hover:bg-blue-600 dark:hover:bg-blue-600 transition-all shadow-md hover:shadow-blue-200/50 dark:hover:shadow-blue-900/50" title="Logout">
+                        <i class="fas fa-sign-out-alt"></i>
+                    </a>
+
+                    <button id="theme-toggle" class="px-3 py-2 rounded-lg text-slate-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-primary hover:bg-gradient-to-r hover:from-blue-50 hover:to-indigo-50 dark:hover:bg-primary/20 transition-all border border-transparent hover:border-blue-200 dark:hover:border-transparent" title="Toggle Theme">
+                        <i id="theme-icon" class="fas fa-moon"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+    {% endif %}
+
+    <main class="{% if session.user_id %}pt-20{% endif %}">
+        {% block content %}{% endblock %}
+    </main>
+
+    <script>
+        // Theme toggle functionality
+        const themeToggle = document.getElementById('theme-toggle');
+        if (themeToggle) {
+            const themeIcon = document.getElementById('theme-icon');
+            const html = document.documentElement;
+
+            // Check for saved theme preference or default to light mode
+            const currentTheme = localStorage.getItem('theme') || 'light';
+            html.classList.toggle('dark', currentTheme === 'dark');
+            updateThemeIcon();
+
+            themeToggle.addEventListener('click', () => {
+                html.classList.toggle('dark');
+                const theme = html.classList.contains('dark') ? 'dark' : 'light';
+                localStorage.setItem('theme', theme);
+                updateThemeIcon();
+            });
+
+            function updateThemeIcon() {
+                if (themeIcon) {
+                    if (html.classList.contains('dark')) {
+                        themeIcon.classList.remove('fa-moon');
+                        themeIcon.classList.add('fa-sun');
+                    } else {
+                        themeIcon.classList.remove('fa-sun');
+                        themeIcon.classList.add('fa-moon');
+                    }
+                }
+            }
+        }
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>
+

@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+
+{% block title %}Profile - ExpensiaAI{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div class="mb-8 animate-slideIn">
+        <h1 class="text-3xl font-bold text-gray-800 dark:text-white mb-2">
+            <i class="fas fa-user-circle mr-3 text-primary"></i>Profile & Settings
+        </h1>
+        <p class="text-sm text-gray-600 dark:text-gray-400">Manage your account settings</p>
+    </div>
+
+    <!-- Profile Information -->
+    <div class="card-premium rounded-2xl p-6 mb-6">
+        <h2 class="text-xl font-bold text-gray-800 dark:text-white mb-4">
+            <i class="fas fa-user mr-2 text-primary"></i>Profile Information
+        </h2>
+        <form id="profile-form" class="space-y-4">
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Username</label>
+                <input type="text" id="username" value="{{ user.username }}" 
+                       class="w-full px-4 py-2 rounded-lg border-2 border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-white focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none">
+            </div>
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Email</label>
+                <input type="email" id="email" value="{{ user.email }}" 
+                       class="w-full px-4 py-2 rounded-lg border-2 border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-white focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none">
+            </div>
+            <button type="submit" class="bg-gradient-to-r from-primary to-blue-600 text-white px-6 py-3 rounded-lg hover:from-blue-600 hover:to-primary transition-all font-semibold">
+                <i class="fas fa-save mr-2"></i>Update Profile
+            </button>
+        </form>
+    </div>
+
+    <!-- Change Password -->
+    <div class="card-premium rounded-2xl p-6 mb-6">
+        <h2 class="text-xl font-bold text-gray-800 dark:text-white mb-4">
+            <i class="fas fa-lock mr-2 text-primary"></i>Change Password
+        </h2>
+        <form id="password-form" class="space-y-4">
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Current Password</label>
+                <input type="password" id="current-password" required 
+                       class="w-full px-4 py-2 rounded-lg border-2 border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-white focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none">
+            </div>
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">New Password</label>
+                <input type="password" id="new-password" required 
+                       class="w-full px-4 py-2 rounded-lg border-2 border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-white focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none">
+            </div>
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Confirm New Password</label>
+                <input type="password" id="confirm-password" required 
+                       class="w-full px-4 py-2 rounded-lg border-2 border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-white focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none">
+            </div>
+            <button type="submit" class="bg-gradient-to-r from-primary to-blue-600 text-white px-6 py-3 rounded-lg hover:from-blue-600 hover:to-primary transition-all font-semibold">
+                <i class="fas fa-key mr-2"></i>Update Password
+            </button>
+        </form>
+    </div>
+
+    <!-- Account Info -->
+    <div class="card-premium rounded-2xl p-6">
+        <h2 class="text-xl font-bold text-gray-800 dark:text-white mb-4">
+            <i class="fas fa-info-circle mr-2 text-primary"></i>Account Information
+        </h2>
+        <div class="space-y-2 text-sm">
+            <p><span class="font-semibold text-gray-700 dark:text-gray-300">Member since:</span> <span class="text-gray-600 dark:text-gray-400">{{ user.created_at[:10] if user.created_at else 'N/A' }}</span></p>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Update profile
+    document.getElementById('profile-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const username = document.getElementById('username').value.trim();
+        const email = document.getElementById('email').value.trim();
+
+        try {
+            const response = await fetch('/api/profile', {
+                method: 'PUT',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({username, email})
+            });
+
+            const data = await response.json();
+            if (data.success) {
+                alert('Profile updated successfully!');
+                location.reload();
+            } else {
+                alert('Error: ' + (data.error || 'Failed to update profile'));
+            }
+        } catch (error) {
+            alert('Error updating profile: ' + error.message);
+        }
+    });
+
+    // Update password
+    document.getElementById('password-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const currentPassword = document.getElementById('current-password').value;
+        const newPassword = document.getElementById('new-password').value;
+        const confirmPassword = document.getElementById('confirm-password').value;
+
+        if (newPassword !== confirmPassword) {
+            alert('New passwords do not match!');
+            return;
+        }
+
+        if (newPassword.length < 6) {
+            alert('Password must be at least 6 characters long!');
+            return;
+        }
+
+        try {
+            const response = await fetch('/api/profile/password', {
+                method: 'PUT',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({current_password: currentPassword, new_password: newPassword})
+            });
+
+            const data = await response.json();
+            if (data.success) {
+                alert('Password updated successfully!');
+                document.getElementById('password-form').reset();
+            } else {
+                alert('Error: ' + (data.error || 'Failed to update password'));
+            }
+        } catch (error) {
+            alert('Error updating password: ' + error.message);
+        }
+    });
+</script>
+{% endblock %}
+

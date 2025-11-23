@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+
+{% block title %}Bill Details - ExpensiaAI{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div class="mb-8 animate-slideIn">
+        <a href="{{ url_for('bills') }}" class="inline-flex items-center text-primary hover:text-secondary mb-4 transition-colors group">
+            <i class="fas fa-arrow-left mr-2 group-hover:-translate-x-1 transition-transform"></i>Back to Bills
+        </a>
+        <h1 class="text-4xl font-bold text-gray-800 dark:text-white mb-2">
+            <i class="fas fa-file-invoice mr-3 text-primary"></i>Bill Details
+        </h1>
+    </div>
+
+    <div class="card-premium rounded-2xl p-8 lg:p-10 overflow-hidden relative">
+        <!-- Decorative Gradient -->
+        <div class="absolute top-0 right-0 w-64 h-64 bg-primary/5 rounded-full blur-3xl -mr-32 -mt-32"></div>
+        
+        <form id="bill-form" class="relative">
+            <div class="space-y-6">
+                <!-- Merchant Field -->
+                <div class="animate-fadeInUp">
+                    <label class="flex items-center text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">
+                        <div class="w-10 h-10 bg-gradient-to-br from-blue-500/20 to-indigo-500/20 rounded-lg flex items-center justify-center mr-3 border border-blue-400/30">
+                            <i class="fas fa-building text-blue-600 dark:text-blue-400"></i>
+                        </div>
+                        Merchant
+                    </label>
+                    <input 
+                        type="text" 
+                        id="merchant" 
+                        value="{{ bill.merchant or '' }}"
+                        class="w-full px-5 py-4 rounded-xl border-2 border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-800 dark:text-white focus:ring-4 focus:ring-primary/20 focus:border-primary transition-all shadow-sm hover:shadow-md"
+                        placeholder="Enter merchant name"
+                    >
+                </div>
+
+                <!-- Amount Field -->
+                <div class="animate-fadeInUp" style="animation-delay: 0.1s;">
+                    <label class="flex items-center text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">
+                        <div class="w-10 h-10 bg-gradient-to-br from-green-500/20 to-emerald-500/20 rounded-lg flex items-center justify-center mr-3 border border-green-400/30">
+                            <i class="fas fa-rupee-sign text-green-600 dark:text-green-400"></i>
+                        </div>
+                        Amount
+                    </label>
+                    <input 
+                        type="number" 
+                        id="amount" 
+                        step="0.01"
+                        value="{{ bill.amount }}"
+                        class="w-full px-5 py-4 rounded-xl border-2 border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-800 dark:text-white focus:ring-4 focus:ring-primary/20 focus:border-primary transition-all shadow-sm hover:shadow-md"
+                        required
+                        placeholder="0.00"
+                    >
+                </div>
+
+                <!-- Category Field -->
+                <div class="animate-fadeInUp" style="animation-delay: 0.2s;">
+                    <label class="flex items-center text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">
+                        <div class="w-10 h-10 bg-gradient-to-br from-purple-500/20 to-pink-500/20 rounded-lg flex items-center justify-center mr-3 border border-purple-400/30">
+                            <i class="fas fa-tag text-purple-600 dark:text-purple-400"></i>
+                        </div>
+                        Category
+                    </label>
+                    <select 
+                        id="category"
+                        class="w-full px-5 py-4 rounded-xl border-2 border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-800 dark:text-white focus:ring-4 focus:ring-primary/20 focus:border-primary transition-all shadow-sm hover:shadow-md"
+                    >
+                        <option value="Groceries" {% if bill.category == 'Groceries' %}selected{% endif %}>Groceries</option>
+                        <option value="Food & Dining" {% if bill.category == 'Food & Dining' %}selected{% endif %}>Food & Dining</option>
+                        <option value="Snacks & Beverages" {% if bill.category == 'Snacks & Beverages' %}selected{% endif %}>Snacks & Beverages</option>
+                        <option value="Utilities & Bills" {% if bill.category == 'Utilities & Bills' %}selected{% endif %}>Utilities & Bills</option>
+                        <option value="Household & Maintenance" {% if bill.category == 'Household & Maintenance' %}selected{% endif %}>Household & Maintenance</option>
+                        <option value="Personal Care & Health" {% if bill.category == 'Personal Care & Health' %}selected{% endif %}>Personal Care & Health</option>
+                        <option value="Clothing & Accessories" {% if bill.category == 'Clothing & Accessories' %}selected{% endif %}>Clothing & Accessories</option>
+                        <option value="Travel & Transportation" {% if bill.category == 'Travel & Transportation' %}selected{% endif %}>Travel & Transportation</option>
+                        <option value="Electronics & Gadgets" {% if bill.category == 'Electronics & Gadgets' %}selected{% endif %}>Electronics & Gadgets</option>
+                        <option value="Entertainment & Leisure" {% if bill.category == 'Entertainment & Leisure' %}selected{% endif %}>Entertainment & Leisure</option>
+                        <option value="Education & Office" {% if bill.category == 'Education & Office' %}selected{% endif %}>Education & Office</option>
+                        <option value="Finance & Insurance" {% if bill.category == 'Finance & Insurance' %}selected{% endif %}>Finance & Insurance</option>
+                        <option value="Gifts & Donations" {% if bill.category == 'Gifts & Donations' %}selected{% endif %}>Gifts & Donations</option>
+                        <option value="Miscellaneous" {% if bill.category == 'Miscellaneous' or not bill.category or bill.category == 'Other' %}selected{% endif %}>Miscellaneous</option>
+                    </select>
+                </div>
+
+                <!-- Date Field -->
+                <div class="animate-fadeInUp" style="animation-delay: 0.3s;">
+                    <label class="flex items-center text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">
+                        <div class="w-10 h-10 bg-gradient-to-br from-orange-500/20 to-red-500/20 rounded-lg flex items-center justify-center mr-3 border border-orange-400/30">
+                            <i class="fas fa-calendar text-orange-600 dark:text-orange-400"></i>
+                        </div>
+                        Date
+                    </label>
+                    <input 
+                        type="date" 
+                        id="date" 
+                        value="{{ bill.date or '' }}"
+                        class="w-full px-5 py-4 rounded-xl border-2 border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-800 dark:text-white focus:ring-4 focus:ring-primary/20 focus:border-primary transition-all shadow-sm hover:shadow-md"
+                    >
+                </div>
+
+                <!-- Notes Field -->
+                <div class="animate-fadeInUp" style="animation-delay: 0.4s;">
+                    <label class="flex items-center text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">
+                        <div class="w-10 h-10 bg-gradient-to-br from-cyan-500/20 to-blue-500/20 rounded-lg flex items-center justify-center mr-3 border border-cyan-400/30">
+                            <i class="fas fa-sticky-note text-cyan-600 dark:text-cyan-400"></i>
+                        </div>
+                        Notes
+                    </label>
+                    <textarea 
+                        id="notes" 
+                        rows="4"
+                        class="w-full px-5 py-4 rounded-xl border-2 border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-800 dark:text-white focus:ring-4 focus:ring-primary/20 focus:border-primary transition-all shadow-sm hover:shadow-md resize-none"
+                        placeholder="Add any additional notes..."
+                    >{{ bill.notes or '' }}</textarea>
+                </div>
+
+                <!-- Extracted Text -->
+                {% if bill.extracted_text %}
+                <div class="animate-fadeInUp" style="animation-delay: 0.5s;">
+                    <label class="flex items-center text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">
+                        <div class="w-10 h-10 bg-gradient-to-br from-indigo-500/20 to-purple-500/20 rounded-lg flex items-center justify-center mr-3 border border-indigo-400/30">
+                            <i class="fas fa-file-alt text-indigo-600 dark:text-indigo-400"></i>
+                        </div>
+                        Extracted Text
+                    </label>
+                    <div class="w-full px-5 py-4 rounded-xl border-2 border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-gray-800 dark:text-gray-300 max-h-48 overflow-y-auto shadow-sm">
+                        {{ bill.extracted_text }}
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="mt-10 flex space-x-4 animate-fadeInUp" style="animation-delay: 0.6s;">
+                <button 
+                    type="submit"
+                    class="flex-1 bg-gradient-to-r from-primary via-blue-600 to-indigo-600 text-white py-4 rounded-xl font-bold text-lg hover:from-blue-600 hover:via-primary hover:to-indigo-700 transition-all transform hover:scale-105 shadow-xl"
+                >
+                    <i class="fas fa-save mr-2"></i>Save Changes
+                </button>
+                <a 
+                    href="{{ url_for('bills') }}"
+                    class="flex-1 bg-gray-600 text-white py-4 rounded-xl font-bold text-lg hover:bg-gray-700 transition-all transform hover:scale-105 shadow-xl text-center"
+                >
+                    <i class="fas fa-times mr-2"></i>Cancel
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    document.getElementById('bill-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const submitBtn = e.target.querySelector('button[type="submit"]');
+        const originalText = submitBtn.innerHTML;
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Saving...';
+
+        const data = {
+            merchant: document.getElementById('merchant').value,
+            amount: parseFloat(document.getElementById('amount').value),
+            category: document.getElementById('category').value,
+            date: document.getElementById('date').value,
+            notes: document.getElementById('notes').value
+        };
+
+        try {
+            const response = await fetch(`/api/bill/{{ bill.id }}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(data)
+            });
+
+            if (response.ok) {
+                submitBtn.innerHTML = '<i class="fas fa-check mr-2"></i>Saved!';
+                submitBtn.classList.add('bg-green-500');
+                setTimeout(() => {
+                    window.location.href = '{{ url_for("bills") }}';
+                }, 1000);
+            } else {
+                submitBtn.innerHTML = originalText;
+                submitBtn.disabled = false;
+                alert('Failed to update bill');
+            }
+        } catch (error) {
+            submitBtn.innerHTML = originalText;
+            submitBtn.disabled = false;
+            alert('Error updating bill');
+        }
+    });
+</script>
+{% endblock %}

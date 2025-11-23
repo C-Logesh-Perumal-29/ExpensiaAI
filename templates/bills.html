@@ -1,0 +1,635 @@
+{% extends "base.html" %}
+
+{% block title %}Bills - ExpensiaAI{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div class="mb-8 flex justify-between items-center animate-slideIn">
+        <div>
+            <h1 class="text-3xl font-bold text-gray-800 dark:text-white mb-2">
+                <i class="fas fa-file-invoice mr-3 text-primary"></i>{% if category_filter %}Bills - {{ category_filter }}{% else %}All Bills{% endif %}
+            </h1>
+            <p class="text-sm text-gray-600 dark:text-gray-400">
+                {% if category_filter %}
+                    Showing bills in category: <span class="font-semibold text-primary">{{ category_filter }}</span>
+                    <a href="{{ url_for('bills') }}" class="text-primary hover:underline ml-2">(Clear filter)</a>
+                {% else %}
+                    Manage and edit your expense bills
+                {% endif %}
+            </p>
+        </div>
+        <a href="{{ url_for('upload') }}" class="bg-gradient-to-r from-primary via-blue-600 to-indigo-600 text-white px-6 py-3 rounded-xl font-bold text-sm hover:from-blue-600 hover:via-primary hover:to-indigo-700 transition-all transform hover:scale-105 shadow-xl">
+            <i class="fas fa-plus mr-2"></i>Upload New
+        </a>
+    </div>
+
+    <!-- Global Search Bar -->
+    <div class="mb-6 card-premium rounded-2xl p-4" style="position: relative; overflow: visible; z-index: 10;">
+        <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">
+            <i class="fas fa-search mr-2 text-primary"></i>Search Bills
+        </h3>
+        <form method="GET" action="{{ url_for('bills') }}" class="flex items-center gap-3" style="position: relative; z-index: 1;">
+            <!-- Preserve filters when searching -->
+            {% if filters.get('category') %}
+            <input type="hidden" name="category" value="{{ filters.get('category') }}">
+            {% endif %}
+            {% if filters.get('month') %}
+            <input type="hidden" name="month" value="{{ filters.get('month') }}">
+            {% endif %}
+            {% if filters.get('year') %}
+            <input type="hidden" name="year" value="{{ filters.get('year') }}">
+            {% endif %}
+            {% if filters.get('date_from') %}
+            <input type="hidden" name="date_from" value="{{ filters.get('date_from') }}">
+            {% endif %}
+            {% if filters.get('date_to') %}
+            <input type="hidden" name="date_to" value="{{ filters.get('date_to') }}">
+            {% endif %}
+            {% if filters.get('merchant') %}
+            <input type="hidden" name="merchant" value="{{ filters.get('merchant') }}">
+            {% endif %}
+            {% if filters.get('amount_min') %}
+            <input type="hidden" name="amount_min" value="{{ filters.get('amount_min') }}">
+            {% endif %}
+            {% if filters.get('amount_max') %}
+            <input type="hidden" name="amount_max" value="{{ filters.get('amount_max') }}">
+            {% endif %}
+            
+            <div class="flex-1 relative" id="search-container" style="z-index: 1000;">
+                <i class="fas fa-search absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 z-10 pointer-events-none"></i>
+                <input type="text" id="search-input" name="search" value="{{ search_query or '' }}" 
+                       placeholder="Search bills by merchant, category, amount, notes..." 
+                       autocomplete="off"
+                       class="w-full pl-12 pr-4 py-3 rounded-xl border-2 border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-white focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none">
+                
+                <!-- Autocomplete Suggestions Dropdown -->
+                <div id="suggestions-dropdown" class="hidden absolute top-full left-0 right-0 mt-1 bg-white dark:bg-gray-800 border-2 border-primary/30 dark:border-primary/50 rounded-xl shadow-2xl max-h-64 overflow-y-auto" style="z-index: 99999; position: absolute !important;">
+                    <div id="suggestions-list" class="p-2"></div>
+                </div>
+            </div>
+            
+            <button type="submit" class="bg-gradient-to-r from-primary to-blue-600 text-white px-6 py-3 rounded-xl font-semibold hover:from-blue-600 hover:to-primary transition-all">
+                <i class="fas fa-search mr-2"></i>Search
+            </button>
+        </form>
+        {% if search_query %}
+        <div class="mt-3 pt-3 border-t border-gray-200 dark:border-gray-700">
+            <span class="text-xs text-gray-600 dark:text-gray-400">
+                <i class="fas fa-info-circle mr-1"></i>Searching for: <strong class="text-primary">"{{ search_query }}"</strong>
+            </span>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Filter Section -->
+    <div class="mb-6 card-premium rounded-2xl p-6" style="position: relative; z-index: 1; margin-top: 0;">
+        <div class="flex items-center justify-between mb-4">
+            <button onclick="toggleFilters()" class="flex items-center space-x-2 text-gray-700 dark:text-gray-300 hover:text-primary dark:hover:text-primary transition-colors font-semibold">
+                <i class="fas fa-filter"></i>
+                <span>Advanced Filters</span>
+                <i id="filter-icon" class="fas fa-chevron-down transition-transform"></i>
+            </button>
+            {% if filters %}
+            <a href="{{ url_for('bills', search=search_query) if search_query else url_for('bills') }}" class="text-sm text-red-600 dark:text-red-400 hover:underline">
+                <i class="fas fa-times mr-1"></i>Clear All Filters
+            </a>
+            {% endif %}
+        </div>
+        
+        <form id="filter-form" method="GET" action="{{ url_for('bills') }}" class="hidden" onsubmit="return validateFilters()">
+            <!-- Preserve search query when applying filters -->
+            {% if search_query %}
+            <input type="hidden" name="search" value="{{ search_query }}">
+            {% endif %}
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <!-- Category Filter -->
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-2">
+                        <i class="fas fa-tags mr-1 text-primary"></i>Category
+                    </label>
+                    <select name="category" class="w-full px-3 py-2 rounded-lg border-2 border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-white focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none text-sm" style="max-height: 200px; overflow-y: auto;">
+                        <option value="">All Categories</option>
+                        <option value="Groceries" {% if filters.get('category') == 'Groceries' %}selected{% endif %}>Groceries</option>
+                        <option value="Food & Dining" {% if filters.get('category') == 'Food & Dining' %}selected{% endif %}>Food & Dining</option>
+                        <option value="Snacks & Beverages" {% if filters.get('category') == 'Snacks & Beverages' %}selected{% endif %}>Snacks & Beverages</option>
+                        <option value="Utilities & Bills" {% if filters.get('category') == 'Utilities & Bills' %}selected{% endif %}>Utilities & Bills</option>
+                        <option value="Household & Maintenance" {% if filters.get('category') == 'Household & Maintenance' %}selected{% endif %}>Household & Maintenance</option>
+                        <option value="Personal Care & Health" {% if filters.get('category') == 'Personal Care & Health' %}selected{% endif %}>Personal Care & Health</option>
+                        <option value="Clothing & Accessories" {% if filters.get('category') == 'Clothing & Accessories' %}selected{% endif %}>Clothing & Accessories</option>
+                        <option value="Travel & Transportation" {% if filters.get('category') == 'Travel & Transportation' %}selected{% endif %}>Travel & Transportation</option>
+                        <option value="Electronics & Gadgets" {% if filters.get('category') == 'Electronics & Gadgets' %}selected{% endif %}>Electronics & Gadgets</option>
+                        <option value="Entertainment & Leisure" {% if filters.get('category') == 'Entertainment & Leisure' %}selected{% endif %}>Entertainment & Leisure</option>
+                        <option value="Education & Office" {% if filters.get('category') == 'Education & Office' %}selected{% endif %}>Education & Office</option>
+                        <option value="Finance & Insurance" {% if filters.get('category') == 'Finance & Insurance' %}selected{% endif %}>Finance & Insurance</option>
+                        <option value="Gifts & Donations" {% if filters.get('category') == 'Gifts & Donations' %}selected{% endif %}>Gifts & Donations</option>
+                        <option value="Miscellaneous" {% if filters.get('category') == 'Miscellaneous' or filters.get('category') == 'Other' %}selected{% endif %}>Miscellaneous</option>
+                    </select>
+                </div>
+
+                <!-- Month Filter -->
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-2">
+                        <i class="fas fa-calendar-week mr-1 text-gray-900 dark:text-white"></i>Month
+                    </label>
+                    <input type="month" name="month" value="{{ filters.get('month', '') }}" class="w-full px-3 py-2 rounded-lg border-2 border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-white focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none text-sm">
+                </div>
+
+                <!-- Year Filter -->
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-2">
+                        <i class="fas fa-calendar-days mr-1 text-gray-900 dark:text-white"></i>Year
+                    </label>
+                    <select name="year" class="w-full px-3 py-2 rounded-lg border-2 border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-white focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none text-sm">
+                        <option value="">All Years</option>
+                        {% for year in unique_years %}
+                        <option value="{{ year }}" {% if filters.get('year') == year %}selected{% endif %}>{{ year }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Merchant Search -->
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-2">
+                        <i class="fas fa-store mr-1 text-primary"></i>Merchant
+                    </label>
+                    <input type="text" name="merchant" value="{{ filters.get('merchant', '') }}" placeholder="Search merchant..." class="w-full px-3 py-2 rounded-lg border-2 border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-white focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none text-sm">
+                </div>
+
+                <!-- Date From -->
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-2">
+                        <i class="fas fa-calendar-check mr-1 text-gray-900 dark:text-white"></i>From Date
+                    </label>
+                    <input type="date" name="date_from" value="{{ filters.get('date_from', '') }}" class="w-full px-3 py-2 rounded-lg border-2 border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-white focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none text-sm">
+                </div>
+
+                <!-- Date To -->
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-2">
+                        <i class="fas fa-calendar-xmark mr-1 text-gray-900 dark:text-white"></i>To Date
+                    </label>
+                    <input type="date" name="date_to" value="{{ filters.get('date_to', '') }}" class="w-full px-3 py-2 rounded-lg border-2 border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-white focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none text-sm">
+                </div>
+
+                <!-- Min Amount -->
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-2">
+                        <i class="fas fa-rupee-sign mr-1 text-primary"></i>Min Amount
+                    </label>
+                    <input type="number" name="amount_min" value="{{ filters.get('amount_min', '') }}" step="0.01" min="0" placeholder="0.00" class="w-full px-3 py-2 rounded-lg border-2 border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-white focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none text-sm">
+                </div>
+
+                <!-- Max Amount -->
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-2">
+                        <i class="fas fa-rupee-sign mr-1 text-primary"></i>Max Amount
+                    </label>
+                    <input type="number" name="amount_max" value="{{ filters.get('amount_max', '') }}" step="0.01" min="0" placeholder="0.00" class="w-full px-3 py-2 rounded-lg border-2 border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-white focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none text-sm">
+                </div>
+            </div>
+
+            <!-- Filter Actions -->
+            <div class="flex items-center justify-between mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
+                <div class="text-sm text-gray-600 dark:text-gray-400">
+                    <span id="results-count">{{ bills|length }}</span> bill{{ 's' if bills|length != 1 else '' }} found
+                </div>
+                <div class="flex space-x-3">
+                    <button type="submit" class="bg-gradient-to-r from-primary to-blue-600 text-white px-6 py-2 rounded-lg font-semibold hover:from-blue-600 hover:to-primary transition-all transform hover:scale-105 shadow-lg text-sm">
+                        <i class="fas fa-search mr-2"></i>Apply Filters
+                    </button>
+                    <button type="button" onclick="clearFilters()" class="bg-gray-500 text-white px-6 py-2 rounded-lg font-semibold hover:bg-gray-600 transition-all transform hover:scale-105 shadow-lg text-sm">
+                        <i class="fas fa-redo mr-2"></i>Reset
+                    </button>
+                </div>
+            </div>
+        </form>
+
+        <!-- Active Filters Display -->
+        {% if filters %}
+        <div class="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
+            <div class="flex flex-wrap gap-2 items-center">
+                <span class="text-xs font-semibold text-gray-600 dark:text-gray-400">Active Filters:</span>
+                {% if filters.get('category') %}
+                <span class="px-3 py-1 bg-primary/10 text-primary rounded-full text-xs font-medium flex items-center">
+                    Category: {{ filters.get('category') }}
+                </span>
+                {% endif %}
+                {% if filters.get('month') %}
+                <span class="px-3 py-1 bg-primary/10 text-primary rounded-full text-xs font-medium">
+                    Month: {{ filters.get('month') }}
+                </span>
+                {% endif %}
+                {% if filters.get('year') %}
+                <span class="px-3 py-1 bg-primary/10 text-primary rounded-full text-xs font-medium">
+                    Year: {{ filters.get('year') }}
+                </span>
+                {% endif %}
+                {% if filters.get('merchant') %}
+                <span class="px-3 py-1 bg-primary/10 text-primary rounded-full text-xs font-medium">
+                    Merchant: {{ filters.get('merchant') }}
+                </span>
+                {% endif %}
+                {% if filters.get('date_from') %}
+                <span class="px-3 py-1 bg-primary/10 text-primary rounded-full text-xs font-medium">
+                    From: {{ filters.get('date_from') }}
+                </span>
+                {% endif %}
+                {% if filters.get('date_to') %}
+                <span class="px-3 py-1 bg-primary/10 text-primary rounded-full text-xs font-medium">
+                    To: {{ filters.get('date_to') }}
+                </span>
+                {% endif %}
+                {% if filters.get('amount_min') %}
+                <span class="px-3 py-1 bg-primary/10 text-primary rounded-full text-xs font-medium">
+                    Min: ₹{{ "%.2f"|format(filters.get('amount_min')) }}
+                </span>
+                {% endif %}
+                {% if filters.get('amount_max') %}
+                <span class="px-3 py-1 bg-primary/10 text-primary rounded-full text-xs font-medium">
+                    Max: ₹{{ "%.2f"|format(filters.get('amount_max')) }}
+                </span>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+
+    {% if bills %}
+    <div class="mb-4 flex items-center justify-between">
+        <p class="text-sm text-gray-600 dark:text-gray-400">
+            Showing {{ (page - 1) * per_page + 1 }} - {{ (page - 1) * per_page + bills|length }} of {{ total_count }} bills
+        </p>
+    </div>
+    
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {% for bill in bills %}
+        <div class="bill-card card-premium rounded-2xl overflow-hidden group relative">
+            <!-- Gradient Overlay on Hover -->
+            <div class="absolute inset-0 bg-gradient-to-br from-primary/5 via-indigo-500/5 to-purple-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+            
+            <!-- Top Border Accent -->
+            <div class="h-1 bg-gradient-to-r from-primary via-indigo-500 to-purple-500"></div>
+            
+            <div class="p-6 relative">
+                <!-- Header -->
+                <div class="flex items-start justify-between mb-5">
+                    <div class="flex-1">
+                        <div class="flex items-center mb-2">
+                            <div class="w-10 h-10 bg-gradient-to-br from-primary/20 to-indigo-500/20 rounded-xl flex items-center justify-center mr-3 border border-primary/30">
+                                <i class="fas fa-store text-primary"></i>
+                            </div>
+                            <h3 class="text-lg font-bold text-gray-800 dark:text-white group-hover:text-primary transition-colors">
+                                {{ bill.merchant or 'Unknown Merchant' }}
+                            </h3>
+                        </div>
+                        <p class="text-xs text-gray-500 dark:text-gray-500 ml-13">{{ bill.filename[:30] }}{% if bill.filename|length > 30 %}...{% endif %}</p>
+                    </div>
+                    <span class="px-4 py-1.5 bg-gradient-to-r from-primary/10 to-indigo-500/10 text-primary rounded-full text-xs font-bold border border-primary/20">
+                        {{ bill.category }}
+                    </span>
+                </div>
+                
+                <!-- Amount Highlight -->
+                <div class="bg-gradient-to-r from-primary/10 to-indigo-500/10 rounded-xl p-4 mb-4 border border-primary/20">
+                    <div class="flex items-center justify-between">
+                        <span class="text-gray-600 dark:text-gray-400 text-sm font-semibold">Amount</span>
+                        <span class="text-2xl font-extrabold text-gray-800 dark:text-white">
+                            ₹{{ "%.2f"|format(bill.amount) }}
+                        </span>
+                    </div>
+                </div>
+                
+                <!-- Details Grid -->
+                <div class="grid grid-cols-2 gap-3 mb-5">
+                    <div class="bg-gray-50 dark:bg-gray-900/50 rounded-lg p-3">
+                        <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">Date</p>
+                        <p class="text-sm font-semibold text-gray-800 dark:text-white">{{ bill.date or 'N/A' }}</p>
+                    </div>
+                    <div class="bg-gray-50 dark:bg-gray-900/50 rounded-lg p-3">
+                        <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">Uploaded</p>
+                        <p class="text-sm font-semibold text-gray-800 dark:text-white">
+                            {{ bill.created_at[:10] if bill.created_at else 'N/A' }}
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex space-x-2 mt-6">
+                    {% if bill.filepath %}
+                    <button onclick="showImagePreview({{ bill.id }})" 
+                            class="bg-gradient-to-r from-green-500 to-emerald-600 text-white py-3 px-4 rounded-xl hover:from-emerald-600 hover:to-green-700 transition-all transform hover:scale-105 shadow-lg" title="View Image">
+                        <i class="fas fa-image"></i>
+                    </button>
+                    {% endif %}
+                    <a href="{{ url_for('bill_detail', bill_id=bill.id) }}" 
+                       class="flex-1 bg-gradient-to-r from-primary to-blue-600 text-white py-3 px-4 rounded-xl hover:from-blue-600 hover:to-primary transition-all transform hover:scale-105 shadow-lg text-center text-sm font-bold">
+                        <i class="fas fa-edit mr-1"></i>View/Edit
+                    </a>
+                    <button onclick="deleteBill({{ bill.id }}, this)" 
+                            class="bg-gradient-to-r from-red-500 to-red-600 text-white py-3 px-4 rounded-xl hover:from-red-600 hover:to-red-700 transition-all transform hover:scale-105 shadow-lg">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="card-premium rounded-2xl p-16 text-center overflow-hidden relative">
+        <div class="absolute inset-0 bg-gradient-to-br from-primary/5 to-indigo-500/5"></div>
+        <div class="relative mb-8 flex justify-center">
+            <div class="relative w-48 h-48">
+                <div class="absolute inset-0 bg-gradient-to-br from-primary/20 via-indigo-500/20 to-purple-500/20 rounded-full blur-2xl animate-pulse"></div>
+                <div class="relative w-full h-full bg-gradient-to-br from-primary/10 to-indigo-500/10 backdrop-blur-xl rounded-full flex items-center justify-center border-2 border-primary/30">
+                    <i class="fas fa-file-invoice text-8xl text-primary" style="filter: drop-shadow(0 10px 25px rgba(37,99,235,0.4));"></i>
+                </div>
+            </div>
+        </div>
+        <h3 class="text-2xl font-bold text-gray-800 dark:text-white mb-3">No bills yet</h3>
+        <p class="text-gray-600 dark:text-gray-400 text-sm mb-6">Upload your first bill to get started!</p>
+        <a href="{{ url_for('upload') }}" class="inline-block bg-gradient-to-r from-primary via-blue-600 to-indigo-600 text-white px-6 py-3 rounded-xl font-bold text-sm hover:from-blue-600 hover:via-primary hover:to-indigo-700 transition-all transform hover:scale-105 shadow-xl">
+            <i class="fas fa-cloud-upload-alt mr-2"></i>Upload Bill
+        </a>
+    </div>
+    {% endif %}
+
+    <!-- Pagination -->
+    {% if total_pages > 1 %}
+    <div class="mt-8 flex items-center justify-center gap-2">
+        {% set prev_url = url_for('bills', page=page-1, search=search_query, category=filters.get('category', ''), month=filters.get('month', ''), year=filters.get('year', ''), date_from=filters.get('date_from', ''), date_to=filters.get('date_to', ''), merchant=filters.get('merchant', ''), amount_min=filters.get('amount_min', ''), amount_max=filters.get('amount_max', '')) %}
+        <a href="{{ prev_url if page > 1 else '#' }}" 
+           class="px-4 py-2 rounded-lg border-2 border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:border-primary hover:text-primary transition-colors {% if page <= 1 %}opacity-50 cursor-not-allowed{% endif %}">
+            <i class="fas fa-chevron-left"></i>
+        </a>
+        
+        {% for p in range(1, total_pages + 1) %}
+            {% if p == page %}
+                <span class="px-4 py-2 rounded-lg bg-primary text-white font-bold">{{ p }}</span>
+            {% elif p <= 3 or p > total_pages - 3 or (p >= page - 1 and p <= page + 1) %}
+                {% set page_url = url_for('bills', page=p, search=search_query, category=filters.get('category', ''), month=filters.get('month', ''), year=filters.get('year', ''), date_from=filters.get('date_from', ''), date_to=filters.get('date_to', ''), merchant=filters.get('merchant', ''), amount_min=filters.get('amount_min', ''), amount_max=filters.get('amount_max', '')) %}
+                <a href="{{ page_url }}" 
+                   class="px-4 py-2 rounded-lg border-2 border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:border-primary hover:text-primary transition-colors">
+                    {{ p }}
+                </a>
+            {% elif p == 4 or p == total_pages - 3 %}
+                <span class="px-2 text-gray-400">...</span>
+            {% endif %}
+        {% endfor %}
+        
+        {% set next_url = url_for('bills', page=page+1, search=search_query, category=filters.get('category', ''), month=filters.get('month', ''), year=filters.get('year', ''), date_from=filters.get('date_from', ''), date_to=filters.get('date_to', ''), merchant=filters.get('merchant', ''), amount_min=filters.get('amount_min', ''), amount_max=filters.get('amount_max', '')) %}
+        <a href="{{ next_url if page < total_pages else '#' }}" 
+           class="px-4 py-2 rounded-lg border-2 border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:border-primary hover:text-primary transition-colors {% if page >= total_pages %}opacity-50 cursor-not-allowed{% endif %}">
+            <i class="fas fa-chevron-right"></i>
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Image Preview Modal -->
+<div id="imageModal" class="hidden fixed inset-0 bg-black bg-opacity-75 z-50 flex items-center justify-center p-4">
+    <div class="relative max-w-4xl max-h-full">
+        <button onclick="closeImagePreview()" class="absolute top-4 right-4 text-white hover:text-gray-300 z-10 bg-black bg-opacity-50 rounded-full p-2">
+            <i class="fas fa-times text-xl"></i>
+        </button>
+        <img id="previewImage" src="" alt="Bill Preview" class="max-w-full max-h-screen rounded-lg">
+    </div>
+</div>
+
+<script>
+    // Search autocomplete functionality
+    let searchTimeout;
+    const searchInput = document.getElementById('search-input');
+    const suggestionsDropdown = document.getElementById('suggestions-dropdown');
+    const suggestionsList = document.getElementById('suggestions-list');
+    
+    if (searchInput) {
+        searchInput.addEventListener('input', function(e) {
+            const query = e.target.value.trim();
+            
+            clearTimeout(searchTimeout);
+            
+            if (query.length < 2) {
+                suggestionsDropdown.classList.add('hidden');
+                return;
+            }
+            
+            // Debounce search suggestions
+            searchTimeout = setTimeout(async () => {
+                try {
+                    const response = await fetch(`/api/search/suggestions?q=${encodeURIComponent(query)}`);
+                    const data = await response.json();
+                    
+                    if (data.success && data.suggestions && data.suggestions.length > 0) {
+                        suggestionsList.innerHTML = data.suggestions.map((suggestion, index) => {
+                            const billId = suggestion.id;
+                            const displayText = suggestion.text || suggestion.merchant || `Bill #${billId}`;
+                            const escapedText = displayText.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+                            const amount = suggestion.amount ? `₹${parseFloat(suggestion.amount).toLocaleString('en-IN', {maximumFractionDigits: 2})}` : '';
+                            const category = suggestion.category || '';
+                            
+                            return `
+                                <div class="suggestion-item px-4 py-2 hover:bg-primary/10 dark:hover:bg-primary/20 cursor-pointer rounded-lg transition-colors flex items-center space-x-2 border-b border-gray-100 dark:border-gray-700 last:border-b-0" 
+                                     data-bill-id="${billId}" data-index="${index}">
+                                    <i class="fas fa-file-invoice text-primary text-xs"></i>
+                                    <div class="flex-1 flex flex-col">
+                                        <span class="text-sm font-medium text-gray-700 dark:text-gray-300">${escapedText}</span>
+                                        <div class="flex items-center space-x-2 mt-0.5">
+                                            ${category ? `<span class="text-xs text-gray-500 dark:text-gray-400">${category}</span>` : ''}
+                                            ${amount ? `<span class="text-xs font-semibold text-primary">${amount}</span>` : ''}
+                                        </div>
+                                    </div>
+                                    <i class="fas fa-chevron-right text-gray-400 text-xs"></i>
+                                </div>
+                            `;
+                        }).join('');
+                        
+                        // Attach click handlers - Navigate to bill detail page
+                        suggestionsList.querySelectorAll('.suggestion-item').forEach(item => {
+                            item.addEventListener('click', function(e) {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                const billId = this.getAttribute('data-bill-id');
+                                if (billId) {
+                                    // Navigate to View & Edit page
+                                    window.location.href = `/bill/${billId}`;
+                                }
+                            });
+                            // Also add mouseenter for better UX
+                            item.addEventListener('mouseenter', function() {
+                                // Highlight on hover
+                                suggestionsList.querySelectorAll('.suggestion-item').forEach(i => {
+                                    i.classList.remove('highlighted', 'bg-primary/10');
+                                });
+                                this.classList.add('highlighted', 'bg-primary/10');
+                            });
+                        });
+                        
+                        suggestionsDropdown.classList.remove('hidden');
+                        updateDropdownPosition();
+                    } else {
+                        suggestionsDropdown.classList.add('hidden');
+                    }
+                } catch (error) {
+                    console.error('Error fetching suggestions:', error);
+                    suggestionsDropdown.classList.add('hidden');
+                }
+            }, 300); // 300ms debounce
+        });
+        
+        // Position dropdown dynamically based on search container
+        function updateDropdownPosition() {
+            if (suggestionsDropdown && !suggestionsDropdown.classList.contains('hidden')) {
+                const searchContainer = document.getElementById('search-container');
+                const rect = searchContainer.getBoundingClientRect();
+                suggestionsDropdown.style.width = searchContainer.offsetWidth + 'px';
+            }
+        }
+        
+        // Close suggestions when clicking outside
+        document.addEventListener('click', function(e) {
+            if (!e.target.closest('#search-container') && !e.target.closest('#suggestions-dropdown')) {
+                suggestionsDropdown.classList.add('hidden');
+            }
+        });
+        
+        // Handle keyboard navigation
+        searchInput.addEventListener('keydown', function(e) {
+            const items = suggestionsList.querySelectorAll('.suggestion-item');
+            const focused = suggestionsList.querySelector('.suggestion-item.highlighted');
+            
+            if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                if (focused) {
+                    const next = focused.nextElementSibling;
+                    if (next) {
+                        focused.classList.remove('highlighted', 'bg-primary/10');
+                        next.classList.add('highlighted', 'bg-primary/10');
+                    }
+                } else if (items.length > 0) {
+                    items[0].classList.add('highlighted', 'bg-primary/10');
+                }
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                if (focused) {
+                    const prev = focused.previousElementSibling;
+                    if (prev) {
+                        focused.classList.remove('highlighted', 'bg-primary/10');
+                        prev.classList.add('highlighted', 'bg-primary/10');
+                    } else {
+                        focused.classList.remove('highlighted', 'bg-primary/10');
+                    }
+                }
+            } else if (e.key === 'Enter' && focused) {
+                e.preventDefault();
+                const billId = focused.getAttribute('data-bill-id');
+                if (billId) {
+                    // Navigate to View & Edit page
+                    window.location.href = `/bill/${billId}`;
+                }
+            } else if (e.key === 'Escape') {
+                suggestionsDropdown.classList.add('hidden');
+            }
+        });
+    }
+    
+    // Note: selectSuggestion function removed - suggestions now directly navigate to bill detail page
+    
+    // Toggle filter panel
+    function toggleFilters() {
+        const form = document.getElementById('filter-form');
+        const icon = document.getElementById('filter-icon');
+        form.classList.toggle('hidden');
+        icon.classList.toggle('rotate-180');
+    }
+
+    // Show filters if there are active filters
+    {% if filters %}
+    document.addEventListener('DOMContentLoaded', function() {
+        toggleFilters(); // Auto-expand if filters are active
+    });
+    {% endif %}
+
+    // Validate filters
+    function validateFilters() {
+        const dateFrom = document.querySelector('input[name="date_from"]').value;
+        const dateTo = document.querySelector('input[name="date_to"]').value;
+        const amountMin = parseFloat(document.querySelector('input[name="amount_min"]').value) || 0;
+        const amountMax = parseFloat(document.querySelector('input[name="amount_max"]').value) || 0;
+
+        // Validate date range
+        if (dateFrom && dateTo && dateFrom > dateTo) {
+            alert('From date must be before To date');
+            return false;
+        }
+
+        // Validate amount range
+        if (amountMin > 0 && amountMax > 0 && amountMin > amountMax) {
+            alert('Minimum amount must be less than Maximum amount');
+            return false;
+        }
+
+        return true;
+    }
+
+    // Clear all filters (but preserve search if exists)
+    function clearFilters() {
+        {% if search_query %}
+        window.location.href = '{{ url_for("bills", search=search_query) }}';
+        {% else %}
+        window.location.href = '{{ url_for("bills") }}';
+        {% endif %}
+    }
+
+    async function deleteBill(billId, element) {
+        if (!confirm('Are you sure you want to delete this bill?')) return;
+
+        try {
+            const response = await fetch(`/api/bill/${billId}`, {
+                method: 'DELETE'
+            });
+
+            const data = await response.json();
+
+            if (response.ok && data.success) {
+                const billCard = element ? element.closest('.bill-card') : null;
+                if (billCard) {
+                    billCard.style.transition = 'all 0.3s ease-out';
+                    billCard.style.opacity = '0';
+                    billCard.style.transform = 'scale(0.9)';
+                    setTimeout(() => {
+                        location.reload();
+                    }, 300);
+                } else {
+                    location.reload();
+                }
+            } else {
+                alert('Failed to delete bill: ' + (data.error || 'Unknown error'));
+            }
+        } catch (error) {
+            console.error('Delete error:', error);
+            alert('Error deleting bill: ' + error.message);
+        }
+    }
+
+    // Image preview
+    function showImagePreview(billId) {
+        const modal = document.getElementById('imageModal');
+        const img = document.getElementById('previewImage');
+        img.src = `/api/bill/${billId}/image`;
+        modal.classList.remove('hidden');
+    }
+
+    function closeImagePreview() {
+        document.getElementById('imageModal').classList.add('hidden');
+    }
+
+    // Close modal on click outside
+    document.getElementById('imageModal').addEventListener('click', function(e) {
+        if (e.target === this) {
+            closeImagePreview();
+        }
+    });
+</script>
+{% endblock %}

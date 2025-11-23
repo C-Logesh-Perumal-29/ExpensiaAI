@@ -1,0 +1,8 @@
+Flask
+Werkzeug
+Pillow
+openpyxl
+reportlab
+requests
+python-dateutil
+
